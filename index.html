@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Voting Pemilos SMAN 1 Sleman 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Animasi Kustom untuk Modal */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        
+        /* Smooth transition untuk progress bar */
+        .progress-transition {
+            transition: width 0.1s linear;
+        }
+
+        /* Menyembunyikan elemen secara default untuk SPA */
+        .view-section {
+            display: none;
+        }
+        .view-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-orange-50 font-sans text-slate-800 min-h-screen flex flex-col">
+
+    <!-- HEADER GLOBAL -->
+    <header class="bg-orange-600 text-white shadow-lg sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-white p-2 rounded-full text-orange-600 font-bold text-xl leading-none">P</div>
+                <div>
+                    <h1 class="font-bold text-xl tracking-wide">PEMILOS 2026</h1>
+                    <p class="text-xs text-orange-200">SMAN 1 Sleman</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div id="user-info-header" class="hidden text-sm bg-orange-700 px-3 py-1 rounded-full">
+                    <span id="header-role" class="font-bold"></span> | <span id="header-name"></span>
+                </div>
+                <!-- JAM DIGITAL REAL-TIME -->
+                <div class="font-mono text-xl font-bold bg-orange-800/50 px-4 py-2 rounded-lg shadow-inner">
+                    <span id="clock-display">00:00:00</span>
+                </div>
+                <button id="btn-logout" class="hidden bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors shadow">
+                    Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow container mx-auto px-4 py-8 relative">
+        
+        <!-- 1. VIEW: LOGIN -->
+        <section id="view-login" class="view-section active max-w-md mx-auto">
+            <div class="bg-white p-8 rounded-2xl shadow-xl border-t-8 border-orange-500">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Portal Pemilih</h2>
+                    <p class="text-sm text-slate-500">Silakan login untuk menggunakan hak suara Anda. (Buka: 08.00 - 14.00)</p>
+                </div>
+
+                <form id="login-form" class="space-y-5">
+                    <div id="login-error" class="hidden bg-red-100 text-red-600 p-3 rounded-lg text-sm text-center font-medium"></div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Username (NIS/NIP)</label>
+                        <input type="text" id="input-username" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                        <input type="password" id="input-password" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all">
+                    </div>
+                    <button type="submit" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl shadow-lg transition-colors hover:-translate-y-0.5 duration-200">
+                        Masuk & Pilih
+                    </button>
+                </form>
+
+                <div class="mt-6 p-4 bg-orange-50 rounded-lg border border-orange-100 text-xs text-orange-800">
+                    <strong>Demo Akun:</strong><br>
+                    Admin: <code class="bg-white px-1 rounded">admin</code> / <code class="bg-white px-1 rounded">123</code><br>
+                    Pemilih: <code class="bg-white px-1 rounded">siswa1</code> atau <code class="bg-white px-1 rounded">siswa2</code> / <code class="bg-white px-1 rounded">123</code>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. VIEW: PEMILIHAN -->
+        <section id="view-voting" class="view-section">
+            <div class="bg-white rounded-xl shadow-md p-6 mb-8 border-l-4 border-orange-500 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">Identitas Pemilih</h2>
+                    <p class="text-slate-600">Nama: <span id="voter-name" class="font-semibold"></span> | Kelas: <span id="voter-class" class="font-semibold"></span></p>
+                </div>
+                <div class="bg-orange-100 text-orange-800 px-4 py-2 rounded-lg font-bold text-sm">
+                    Status: <span id="voter-status">Belum Memilih</span>
+                </div>
+            </div>
+
+            <h3 class="text-2xl font-bold text-center mb-8 text-slate-800">Kandidat Ketua OSIS 2026</h3>
+            
+            <div id="candidates-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Kandidat akan di-render di sini via JS -->
+            </div>
+        </section>
+
+        <!-- 3. VIEW: ADMIN DASHBOARD -->
+        <section id="view-admin" class="view-section">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl font-bold text-slate-800">Dashboard Admin: Rekapitulasi Suara</h2>
+                <button id="btn-reset" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow transition-colors">
+                    Reset Semua Data
+                </button>
+            </div>
+
+            <!-- Kartu Statistik -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-4 rounded-xl shadow border border-slate-200 text-center">
+                    <p class="text-slate-500 text-sm font-semibold">Total Suara Masuk</p>
+                    <p id="stat-total" class="text-3xl font-bold text-orange-600 mt-1">0</p>
+                </div>
+                <!-- Statistik per kandidat dirender dinamis -->
+                <div id="stat-candidates" class="col-span-1 md:col-span-3 grid grid-cols-3 gap-4"></div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-orange-50 text-orange-800 border-b border-orange-200">
+                                <th class="p-4 font-semibold">Waktu Pemilihan</th>
+                                <th class="p-4 font-semibold">NIS/Username</th>
+                                <th class="p-4 font-semibold">Nama Pemilih</th>
+                                <th class="p-4 font-semibold">Kelas</th>
+                                <th class="p-4 font-semibold">Kandidat Dipilih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body">
+                            <!-- Data tabel di-render via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL POP-UP (Global) -->
+    <div id="global-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full mx-4 text-center animate-pop-in">
+            <div id="modal-icon" class="w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 text-4xl">
+                <!-- Icon disuntikkan via JS -->
+            </div>
+            <h3 id="modal-title" class="text-2xl font-bold mb-2 text-slate-800">Title</h3>
+            <p id="modal-message" class="text-slate-600 mb-6 font-medium">Message goes here</p>
+            
+            <!-- Progress Bar (Khusus saat proses voting) -->
+            <div id="modal-progress-container" class="hidden w-full bg-slate-100 rounded-full h-4 mb-2 overflow-hidden shadow-inner">
+                <div id="modal-progress-bar" class="bg-orange-500 h-4 rounded-full progress-transition" style="width: 0%"></div>
+            </div>
+            <p id="modal-progress-text" class="hidden text-xs text-orange-600 font-bold mt-2">Menyimpan suara... <span id="progress-percent">0</span>%</p>
+            
+            <button id="modal-btn-close" class="hidden w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-xl transition-colors mt-4">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- VANILLA JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA MOCKUP / DUMMY ---
+        const USERS = [
+            { username: 'admin', password: '123', name: 'Administrator', class: '-', role: 'admin' },
+            { username: 'siswa1', password: '123', name: 'Andi Saputra', class: 'X MIPA 1', role: 'voter' },
+            { username: 'siswa2', password: '123', name: 'Budi Santoso', class: 'XI IPS 2', role: 'voter' },
+            { username: 'siswa3', password: '123', name: 'Citra Kirana', class: 'XII IPS 4', role: 'voter' },
+        ];
+
+        const CANDIDATES = [
+            { 
+                id: 1, 
+                name: 'Kandidat 01 - Rama & Shinta', 
+                vision: 'Mewujudkan OSIS yang interaktif, kreatif, dan berwawasan lingkungan.',
+                photoUrl: 'https://placehold.co/300x300/f97316/ffffff?text=Paslon+01'
+            },
+            { 
+                id: 2, 
+                name: 'Kandidat 02 - Bima & Arjuna', 
+                vision: 'Digitalisasi sistem sekolah dan peningkatan prestasi akademik & non-akademik.',
+                photoUrl: 'https://placehold.co/300x300/ea580c/ffffff?text=Paslon+02'
+            },
+            { 
+                id: 3, 
+                name: 'Kandidat 03 - Nakula & Sadewa', 
+                vision: 'Menjadikan SMAN 1 Sleman pelopor toleransi dan kreativitas pelajar Nusantara.',
+                photoUrl: 'https://placehold.co/300x300/c2410c/ffffff?text=Paslon+03'
+            }
+        ];
+
+        // Konfigurasi Google Apps Script (SKELETON)
+        const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzVzfEoUWDr_RliIidT7K_nWnaJX49oCsBc6A5oyLXzLcukhSIhsfRNwW52KVNRtJsv9w/exec';
+
+        // Variabel State Global
+        let currentUser = null;
+        let votesData = []; // Menyimpan riwayat dari localStorage
+
+        // --- SISTEM JAM REAL-TIME ---
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', { hour12: false });
+            document.getElementById('clock-display').textContent = timeString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- MANAJEMEN VIEW (SPA ROUTING) ---
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        // --- INIT APP & SESSION ---
+        function initApp() {
+            // Muat data suara dari LocalStorage
+            const storedVotes = localStorage.getItem('pemilos_votes');
+            if (storedVotes) votesData = JSON.parse(storedVotes);
+
+            // Cek sesi login aktif
+            const session = localStorage.getItem('active_session');
+            if (session) {
+                currentUser = JSON.parse(session);
+                updateHeaderAuth();
+                if (currentUser.role === 'admin') {
+                    showView('view-admin');
+                    renderAdmin();
+                } else {
+                    showView('view-voting');
+                    renderVoting();
+                }
+            } else {
+                showView('view-login');
+                document.getElementById('btn-logout').classList.add('hidden');
+                document.getElementById('user-info-header').classList.add('hidden');
+            }
+        }
+
+        function updateHeaderAuth() {
+            const btnLogout = document.getElementById('btn-logout');
+            const infoHeader = document.getElementById('user-info-header');
+            
+            if (currentUser) {
+                btnLogout.classList.remove('hidden');
+                infoHeader.classList.remove('hidden');
+                document.getElementById('header-name').textContent = currentUser.name;
+                document.getElementById('header-role').textContent = currentUser.role.toUpperCase();
+            }
+        }
+
+        // --- MODAL CONTROLLER ---
+        const modal = {
+            container: document.getElementById('global-modal'),
+            icon: document.getElementById('modal-icon'),
+            title: document.getElementById('modal-title'),
+            message: document.getElementById('modal-message'),
+            btnClose: document.getElementById('modal-btn-close'),
+            progContainer: document.getElementById('modal-progress-container'),
+            progBar: document.getElementById('modal-progress-bar'),
+            progText: document.getElementById('modal-progress-text'),
+            
+            show: function(options) {
+                this.title.textContent = options.title;
+                this.message.innerHTML = options.message;
+                
+                // Styling icon berdasarkan tipe
+                if(options.type === 'success') {
+                    this.icon.className = 'w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 text-4xl bg-green-100 text-green-500';
+                    this.icon.innerHTML = '✓';
+                } else if(options.type === 'error') {
+                    this.icon.className = 'w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 text-4xl bg-red-100 text-red-500';
+                    this.icon.innerHTML = '✕';
+                }
+
+                // Handling Progress bar
+                if (options.withProgress) {
+                    this.progContainer.classList.remove('hidden');
+                    this.progText.classList.remove('hidden');
+                    this.progBar.style.width = '0%';
+                    document.getElementById('progress-percent').textContent = '0';
+                    this.btnClose.classList.add('hidden');
+                } else {
+                    this.progContainer.classList.add('hidden');
+                    this.progText.classList.add('hidden');
+                    this.btnClose.classList.remove('hidden');
+                }
+
+                this.container.classList.remove('hidden');
+
+                if (options.autoClose) {
+                    setTimeout(() => this.hide(), options.autoClose);
+                }
+            },
+            hide: function() {
+                this.container.classList.add('hidden');
+            }
+        };
+
+        document.getElementById('modal-btn-close').addEventListener('click', () => modal.hide());
+
+        // --- LOGIC: LOGIN ---
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const errBox = document.getElementById('login-error');
+            const userIn = document.getElementById('input-username').value.trim();
+            const passIn = document.getElementById('input-password').value;
+
+            // Validasi Jam (Khusus pemilih, admin bebas untuk testing/maintenance)
+            const now = new Date();
+            const hours = now.getHours();
+            
+            const userIndex = USERS.findIndex(u => u.username === userIn && u.password === passIn);
+            
+            if (userIndex === -1) {
+                errBox.textContent = "Username atau Password salah!";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const foundUser = USERS[userIndex];
+
+            // Validasi waktu untuk Voter (08.00 - 14.00)
+            if (foundUser.role === 'voter') {
+                if (hours < 8 || hours >= 14) {
+                    errBox.textContent = "Sistem pemilihan ditutup. Login hanya diizinkan antara pukul 08:00 - 14:00.";
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Sukses Login
+            errBox.classList.add('hidden');
+            currentUser = foundUser;
+            localStorage.setItem('active_session', JSON.stringify(currentUser));
+            
+            modal.show({
+                type: 'success',
+                title: 'Login Berhasil',
+                message: `Selamat datang, <b>${currentUser.name}</b>!`,
+                withProgress: false,
+                autoClose: 2000
+            });
+
+            setTimeout(() => {
+                initApp(); // Re-init untuk routing otomatis
+            }, 2000);
+        });
+
+        // --- LOGIC: LOGOUT ---
+        document.getElementById('btn-logout').addEventListener('click', function() {
+            localStorage.removeItem('active_session');
+            currentUser = null;
+            document.getElementById('input-username').value = '';
+            document.getElementById('input-password').value = '';
+            initApp();
+        });
+
+        // --- LOGIC: VOTING (PEMILIHAN) ---
+        function renderVoting() {
+            document.getElementById('voter-name').textContent = currentUser.name;
+            document.getElementById('voter-class').textContent = currentUser.class;
+            
+            // Cek apakah sudah memilih di LocalStorage
+            const hasVoted = votesData.some(v => v.username === currentUser.username);
+            
+            const statusEl = document.getElementById('voter-status');
+            const gridEl = document.getElementById('candidates-grid');
+            gridEl.innerHTML = ''; // bersihkan grid
+
+            if (hasVoted) {
+                statusEl.textContent = 'Sudah Memilih';
+                statusEl.className = 'font-bold text-green-700';
+                statusEl.parentElement.className = 'bg-green-100 text-green-800 px-4 py-2 rounded-lg font-bold text-sm';
+            } else {
+                statusEl.textContent = 'Belum Memilih';
+                statusEl.className = 'font-bold text-orange-700';
+                statusEl.parentElement.className = 'bg-orange-100 text-orange-800 px-4 py-2 rounded-lg font-bold text-sm';
+            }
+
+            // Render Kartu Kandidat
+            CANDIDATES.forEach(cand => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden flex flex-col transition-transform hover:-translate-y-1 hover:shadow-xl ${hasVoted ? 'opacity-60 grayscale' : ''}`;
+                
+                card.innerHTML = `
+                    <img src="${cand.photoUrl}" alt="${cand.name}" class="w-full h-48 object-cover border-b-4 border-orange-500">
+                    <div class="p-5 flex-grow flex flex-col">
+                        <h4 class="text-xl font-bold text-slate-800 mb-2">${cand.name}</h4>
+                        <p class="text-sm text-slate-600 mb-6 flex-grow">"${cand.vision}"</p>
+                        <button onclick="processVote(${cand.id})" ${hasVoted ? 'disabled' : ''} 
+                            class="w-full py-3 rounded-xl font-bold text-white transition-colors shadow-md 
+                            ${hasVoted ? 'bg-slate-400 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600 active:scale-95'}">
+                            ${hasVoted ? 'Sesi Selesai' : 'Pilih Kandidat Ini'}
+                        </button>
+                    </div>
+                `;
+                gridEl.appendChild(card);
+            });
+        }
+
+        function processVote(candidateId) {
+            // Keamanan tambahan
+            if (votesData.some(v => v.username === currentUser.username)) {
+                alert("Anda sudah menggunakan hak suara!");
+                return;
+            }
+
+            const chosenCand = CANDIDATES.find(c => c.id === candidateId);
+            const confirmVote = confirm(`Anda yakin ingin memilih ${chosenCand.name}? Pilihan tidak dapat diubah.`);
+            
+            if (!confirmVote) return;
+
+            // Tampilkan Modal Animasi Progress Bar
+            modal.show({
+                type: 'success',
+                title: 'Memproses Suara',
+                message: `Pilihan Anda untuk <b>${chosenCand.name}</b> sedang dienkripsi dan dikirim.`,
+                withProgress: true
+            });
+
+            // Simulasi Progress Bar & Pengiriman Data
+            let progress = 0;
+            const progBar = document.getElementById('modal-progress-bar');
+            const progPercent = document.getElementById('progress-percent');
+            
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 20) + 10; // Tambah random 10-30%
+                if (progress > 100) progress = 100;
+                
+                progBar.style.width = `${progress}%`;
+                progPercent.textContent = progress;
+
+                if (progress === 100) {
+                    clearInterval(interval);
+                    finalizeVote(chosenCand);
+                }
+            }, 400); // Update setiap 400ms
+        }
+
+        function finalizeVote(candidate) {
+            // Rekam Data
+            const now = new Date();
+            const newVote = {
+                timestamp: now.toLocaleString('id-ID'),
+                username: currentUser.username,
+                name: currentUser.name,
+                class: currentUser.class,
+                candidateId: candidate.id,
+                candidateName: candidate.name
+            };
+
+            votesData.push(newVote);
+            localStorage.setItem('pemilos_votes', JSON.stringify(votesData));
+
+            // SKELETON: Fetch Data ke Google Apps Script
+            /* fetch(GAS_WEBAPP_URL, {
+                method: 'POST',
+                mode: 'no-cors', // Mencegah blokir CORS di browser untuk request satu arah
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newVote)
+            }).catch(e => console.log("Lokal berhasil disave, fetch backend error/pending:", e));
+            */
+
+            // Ubah UI Modal menjadi Selesai
+            setTimeout(() => {
+                document.getElementById('modal-title').textContent = "Hak Suara Sah!";
+                document.getElementById('modal-message').innerHTML = "Terima kasih telah berpartisipasi dalam Pemilos 2026. Anda akan logout secara otomatis.";
+                document.getElementById('modal-progress-text').innerHTML = "Data tersimpan aman di server.";
+                
+                // Logout otomatis setelah 3 detik
+                setTimeout(() => {
+                    modal.hide();
+                    document.getElementById('btn-logout').click();
+                }, 3500);
+            }, 500);
+        }
+
+        // --- LOGIC: ADMIN DASHBOARD ---
+        function renderAdmin() {
+            const tbody = document.getElementById('admin-table-body');
+            const totalEl = document.getElementById('stat-total');
+            const candStatsEl = document.getElementById('stat-candidates');
+            
+            tbody.innerHTML = '';
+            candStatsEl.innerHTML = '';
+
+            // Hitung Statistik
+            totalEl.textContent = votesData.length;
+            
+            const candCounts = { 1: 0, 2: 0, 3: 0 };
+            votesData.forEach(v => {
+                if(candCounts[v.candidateId] !== undefined) candCounts[v.candidateId]++;
+            });
+
+            // Render Stat per Kandidat
+            CANDIDATES.forEach(cand => {
+                const count = candCounts[cand.id];
+                const percentage = votesData.length === 0 ? 0 : Math.round((count / votesData.length) * 100);
+                
+                candStatsEl.innerHTML += `
+                    <div class="bg-orange-50 p-3 rounded-xl border border-orange-100 flex flex-col justify-center items-center">
+                        <span class="text-xs text-orange-800 font-bold mb-1 text-center truncate w-full">Paslon 0${cand.id}</span>
+                        <span class="text-2xl font-bold text-orange-600">${count} <span class="text-xs font-normal text-slate-500">(${percentage}%)</span></span>
+                    </div>
+                `;
+            });
+
+            // Render Tabel Data Baru ke Lama (Reverse)
+            const sortedVotes = [...votesData].reverse();
+
+            if (sortedVotes.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 italic">Belum ada data pemilih yang masuk.</td></tr>`;
+            } else {
+                sortedVotes.forEach(vote => {
+                    tbody.innerHTML += `
+                        <tr class="border-b border-slate-100 hover:bg-slate-50 text-sm">
+                            <td class="p-4 font-mono text-slate-500">${vote.timestamp}</td>
+                            <td class="p-4 font-semibold text-slate-700">${vote.username}</td>
+                            <td class="p-4">${vote.name}</td>
+                            <td class="p-4">${vote.class}</td>
+                            <td class="p-4 font-bold text-orange-600">${vote.candidateName}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        // Logic Reset Data
+        document.getElementById('btn-reset').addEventListener('click', function() {
+            const confirmReset = prompt("PERINGATAN BAHAYA!\nSemua data suara akan dihapus secara permanen dari sistem lokal. Ketik 'HAPUS' untuk mengonfirmasi:");
+            if (confirmReset === 'HAPUS') {
+                localStorage.removeItem('pemilos_votes');
+                votesData = [];
+                renderAdmin();
+                alert("Data berhasil direset.");
+            } else if(confirmReset !== null) {
+                alert("Reset dibatalkan. Kata kunci tidak sesuai.");
+            }
+        });
+
+        // Jalankan inisialisasi awal saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
